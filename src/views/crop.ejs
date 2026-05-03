@@ -1,0 +1,89 @@
+<section class="tool-page" data-tool="crop">
+  <header class="tool-page__head">
+    <h1 class="tool-page__title">Crop</h1>
+    <p class="tool-page__desc">Cut out the region you want. PNG · JPG · WebP, up to 20MB.</p>
+  </header>
+
+  <div class="dropzone" data-step="upload">
+    <input type="file" class="dropzone__input" accept="image/png,image/jpeg,image/webp" />
+    <div class="dropzone__content">
+      <div class="dropzone__icon">⇪</div>
+      <p class="dropzone__title">Drop an image here, or click to choose</p>
+      <p class="dropzone__hint">PNG · JPG · WebP, up to 20MB</p>
+    </div>
+  </div>
+
+  <div class="editor" data-step="editor" hidden>
+    <div class="editor__preview crop-stage" data-role="stage">
+      <div class="crop-stage__frame" data-role="frame">
+        <img class="crop-stage__img" data-role="image" alt="source" />
+        <div class="crop-box" data-role="box">
+          <div class="crop-box__overlay"></div>
+          <div class="crop-box__handle" data-handle="nw"></div>
+          <div class="crop-box__handle" data-handle="n"></div>
+          <div class="crop-box__handle" data-handle="ne"></div>
+          <div class="crop-box__handle" data-handle="e"></div>
+          <div class="crop-box__handle" data-handle="se"></div>
+          <div class="crop-box__handle" data-handle="s"></div>
+          <div class="crop-box__handle" data-handle="sw"></div>
+          <div class="crop-box__handle" data-handle="w"></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="editor__panel">
+      <div class="panel-section">
+        <h2 class="panel-section__title">Source</h2>
+        <dl class="meta">
+          <dt>Size</dt><dd data-role="origin-size">—</dd>
+          <dt>Bytes</dt><dd data-role="origin-bytes">—</dd>
+        </dl>
+      </div>
+
+      <div class="panel-section">
+        <h2 class="panel-section__title">Aspect ratio</h2>
+        <div class="preset-row">
+          <button type="button" class="btn btn--ghost btn--sm is-active" data-ratio="free">Free</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-ratio="1:1">1:1</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-ratio="4:3">4:3</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-ratio="16:9">16:9</button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <h2 class="panel-section__title">Selection</h2>
+        <div class="field-row">
+          <label class="field"><span class="field__label">X</span>
+            <input type="number" min="0" data-role="x" class="field__input" /></label>
+          <label class="field"><span class="field__label">Y</span>
+            <input type="number" min="0" data-role="y" class="field__input" /></label>
+        </div>
+        <div class="field-row">
+          <label class="field"><span class="field__label">Width</span>
+            <input type="number" min="1" data-role="w" class="field__input" /></label>
+          <label class="field"><span class="field__label">Height</span>
+            <input type="number" min="1" data-role="h" class="field__input" /></label>
+        </div>
+      </div>
+
+      <div class="panel-section panel-section--result" data-role="result" hidden>
+        <h2 class="panel-section__title">Result</h2>
+        <dl class="meta">
+          <dt>Size</dt><dd data-role="result-size">—</dd>
+          <dt>Bytes</dt><dd data-role="result-bytes">—</dd>
+        </dl>
+      </div>
+
+      <div class="panel-actions">
+        <button type="button" class="btn btn--primary" data-role="apply">Apply</button>
+        <a class="btn btn--secondary" data-role="download" download hidden>Download</a>
+        <button type="button" class="btn btn--ghost" data-role="reset">Choose another file</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" data-role="toast" hidden></div>
+</section>
+
+<script src="/js/common.js"></script>
+<script src="/js/crop.js"></script>

@@ -1,0 +1,96 @@
+<section class="tool-page" data-tool="compress">
+  <header class="tool-page__head">
+    <h1 class="tool-page__title">Compress PNG</h1>
+    <p class="tool-page__desc">Reduce PNG file size. Up to 20MB each, up to 10 files.</p>
+  </header>
+
+  <div class="dropzone" data-step="upload">
+    <input type="file" class="dropzone__input" accept="image/png" multiple />
+    <div class="dropzone__content">
+      <div class="dropzone__icon">⇪</div>
+      <p class="dropzone__title">Drop PNGs here, or click to choose</p>
+      <p class="dropzone__hint">PNG only · up to 20MB each · up to 10 files</p>
+    </div>
+  </div>
+
+  <div class="editor" data-step="editor" hidden>
+    <div class="editor__preview compare" data-role="compare">
+      <div class="compare__stage">
+        <img class="compare__img compare__img--before" data-role="preview-before" alt="before" />
+        <img class="compare__img compare__img--after" data-role="preview-after" alt="after" hidden />
+        <div class="compare__divider" data-role="divider" hidden></div>
+        <input
+          type="range"
+          class="compare__slider"
+          min="0"
+          max="100"
+          value="50"
+          data-role="slider"
+          hidden
+        />
+        <div class="compare__labels" data-role="compare-labels" hidden>
+          <span>Before</span>
+          <span>After</span>
+        </div>
+      </div>
+    </div>
+    <aside class="editor__panel">
+      <div class="panel-section" data-role="source-single">
+        <h2 class="panel-section__title">Source</h2>
+        <dl class="meta">
+          <dt>Size</dt><dd data-role="origin-size">—</dd>
+          <dt>Bytes</dt><dd data-role="origin-bytes">—</dd>
+        </dl>
+      </div>
+
+      <div class="panel-section" data-role="source-multi" hidden>
+        <h2 class="panel-section__title">Files <span data-role="file-count">0</span></h2>
+        <ul class="file-list" data-role="file-list"></ul>
+      </div>
+
+      <div class="panel-section">
+        <h2 class="panel-section__title">Options</h2>
+        <label class="checkbox">
+          <input type="checkbox" data-role="palette" checked />
+          <span>Reduce to 8-bit palette (recommended, smaller files)</span>
+        </label>
+        <label class="field">
+          <span class="field__label">Quality <span data-role="quality-value">70</span></span>
+          <input type="range" min="20" max="100" value="70" step="1" data-role="quality" class="range" />
+          <span class="field__hint">Applies only when 8-bit palette is enabled.</span>
+        </label>
+        <label class="field">
+          <span class="field__label">Compression level <span data-role="level-value">9</span></span>
+          <input type="range" min="0" max="9" value="9" step="1" data-role="level" class="range" />
+          <span class="field__hint">PNG is lossless; level tunes zlib speed/ratio only.</span>
+        </label>
+      </div>
+
+      <div class="panel-section panel-section--result" data-role="result" hidden>
+        <h2 class="panel-section__title">Result</h2>
+        <dl class="meta" data-role="result-single">
+          <dt>Bytes</dt><dd data-role="result-bytes">—</dd>
+          <dt>Savings</dt><dd data-role="result-saving">—</dd>
+        </dl>
+        <dl class="meta" data-role="result-multi" hidden>
+          <dt>Files</dt><dd data-role="result-count">—</dd>
+          <dt>Total in</dt><dd data-role="result-total-in">—</dd>
+          <dt>Total out</dt><dd data-role="result-total-out">—</dd>
+          <dt>Savings</dt><dd data-role="result-multi-saving">—</dd>
+        </dl>
+        <p class="hint" data-role="saving-hint" hidden></p>
+      </div>
+
+      <div class="panel-actions">
+        <button type="button" class="btn btn--primary" data-role="apply">Compress</button>
+        <a class="btn btn--secondary" data-role="download" download hidden>Download</a>
+        <button type="button" class="btn btn--ghost" data-role="reset">Choose another file</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" data-role="toast" hidden></div>
+</section>
+
+<script src="/js/common.js"></script>
+<script src="/js/compress.js"></script>
