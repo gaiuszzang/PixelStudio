@@ -5,7 +5,11 @@
   "private": true,
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
+    "start": "node scripts/daemon.js start",
+    "stop": "node scripts/daemon.js stop",
+    "logs": "node scripts/daemon.js logs",
+    "status": "node scripts/daemon.js status",
+    "serve": "node src/server.js",
     "dev": "nodemon src/server.js"
   },
   "license": "MIT",

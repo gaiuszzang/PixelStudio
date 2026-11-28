@@ -55,8 +55,9 @@ public/
 ## 실행 / 빌드
 
 - 설치: `npm install`
-- 실행: `npm start` (기본 포트 3000) — `http://localhost:3000`
-- 개발: `npm run dev` (nodemon)
+- 실행: `npm start` — 백그라운드 실행 (기본 포트 3000) — `http://localhost:3000`
+- 로그: `npm run logs` (`logs/server.log` 추적) · 상태: `npm run status` · 중단: `npm stop`
+- 포그라운드 실행: `npm run serve` · 개발: `npm run dev` (nodemon)
 
 ## 참고
 
