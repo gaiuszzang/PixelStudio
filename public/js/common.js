@@ -22,17 +22,18 @@
     }, duration);
   }
 
-  function setupDropzone(dropzone, callback, { multiple = false, maxFiles = MAX_FILES } = {}) {
+  function setupDropzone(dropzone, callback, { multiple = false, maxFiles = MAX_FILES, maxBytes = MAX_BYTES } = {}) {
     const input = dropzone.querySelector('.dropzone__input');
     const accept = (input.accept || '').split(',').map((s) => s.trim()).filter(Boolean);
 
     function validate(file) {
       if (!file) return 'No file selected.';
-      if (accept.length && !accept.includes(file.type)) {
-        return `Unsupported file type (${file.type || 'unknown'}).`;
+      const ext = file.name.includes('.') ? `.${file.name.split('.').pop().toLowerCase()}` : '';
+      if (accept.length && !accept.includes(file.type) && !accept.includes(ext)) {
+        return `Unsupported file type (${file.type || ext || 'unknown'}).`;
       }
-      if (file.size > MAX_BYTES) {
-        return `File is too large. Maximum ${formatBytes(MAX_BYTES)} allowed.`;
+      if (file.size > maxBytes) {
+        return `File is too large. Maximum ${formatBytes(maxBytes)} allowed.`;
       }
       return null;
     }

@@ -1,17 +1,22 @@
 const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const sharp = require('sharp');
 const archiver = require('archiver');
 
-const { createUploader, MAX_FILES } = require('../middlewares/upload');
+const { createUploader, createVideoUploader, MAX_FILES, VIDEO_FIELD } = require('../middlewares/upload');
 const { resizeImage } = require('../services/resizeService');
 const { compressPng } = require('../services/compressService');
 const { cropImage } = require('../services/cropService');
+const { convertImage } = require('../services/convertService');
+const { convertToMp4 } = require('../services/videoService');
+const videoResults = require('../services/videoResultStore');
 
 const router = express.Router();
 
 const upload = createUploader();
 const uploadPng = createUploader({ allowed: new Set(['image/png']) });
+const uploadVideo = createVideoUploader();
 
 router.get('/health', (req, res) => {
   res.json({ ok: true });
@@ -121,6 +126,100 @@ router.post('/compress', uploadPng.array('image', MAX_FILES), async (req, res, n
     next(e);
   }
 });
+
+router.post('/convert', upload.array('image', MAX_FILES), async (req, res, next) => {
+  try {
+    const files = req.files || [];
+    if (files.length === 0) {
+      const err = new Error('Image file is required.');
+      err.status = 400;
+      throw err;
+    }
+
+    // File extension follows the user's chosen format label (jpg, not jpeg).
+    const ext = outputExt(req.body.format);
+
+    if (files.length === 1) {
+      const { data, info } = await convertImage(files[0].buffer, req.body);
+      res.setHeader('Content-Type', `image/${info.format}`);
+      res.setHeader('X-Width', info.width);
+      res.setHeader('X-Height', info.height);
+      res.setHeader('X-Size', data.length);
+      res.setHeader('X-Format', ext);
+      return res.send(data);
+    }
+
+    const results = await Promise.all(
+      files.map(async (f) => {
+        const { data } = await convertImage(f.buffer, req.body);
+        return { name: zipName(f.originalname, 'converted', ext), buffer: data, size: data.length };
+      }),
+    );
+    streamZip(res, results, 'pixelstudio_converted.zip');
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post('/video/mp4', uploadVideo.single(VIDEO_FIELD), async (req, res, next) => {
+  if (!req.file) {
+    const err = new Error('Video file is required.');
+    err.status = 400;
+    return next(err);
+  }
+
+  const inputPath = req.file.path;
+  const outputPath = `${inputPath}.mp4`;
+  let resultId = null;
+
+  // Stop ffmpeg if the client goes away mid-conversion instead of burning CPU for nothing.
+  // If the response never reached the client, nobody can download the result, so drop it too.
+  const abort = new AbortController();
+  res.on('close', () => {
+    fs.rm(inputPath, { force: true }, () => {});
+    if (res.writableFinished) return;
+    abort.abort();
+    fs.rm(outputPath, { force: true }, () => {});
+    if (resultId) videoResults.remove(resultId);
+  });
+
+  try {
+    const { mode } = await convertToMp4(inputPath, outputPath, { signal: abort.signal });
+    const { size } = await fs.promises.stat(outputPath);
+    resultId = videoResults.save(outputPath, zipName(req.file.originalname, 'converted', 'mp4'));
+    res.json({ id: resultId, size, originalSize: req.file.size, mode });
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    fs.rm(outputPath, { force: true }, () => {});
+    next(e);
+  }
+});
+
+router.get('/video/download/:id', (req, res, next) => {
+  const entry = videoResults.get(req.params.id);
+  if (!entry) {
+    const err = new Error('This file has expired or was already downloaded.');
+    err.status = 404;
+    return next(err);
+  }
+  res.download(entry.path, entry.filename, (err) => {
+    // Only delete once the whole file was sent; an interrupted download can be retried.
+    if (!err) return videoResults.remove(req.params.id);
+    if (!res.headersSent) next(err);
+  });
+});
+
+router.delete('/video/:id', (req, res) => {
+  videoResults.remove(req.params.id);
+  res.status(204).end();
+});
+
+function outputExt(format) {
+  const f = String(format || '').toLowerCase();
+  if (f === 'jpg' || f === 'jpeg') return 'jpg';
+  if (f === 'webp') return 'webp';
+  return 'png';
+}
 
 function zipName(originalName, suffix, format) {
   const safe = path.basename(originalName || 'image').replace(/[\\/]/g, '_');

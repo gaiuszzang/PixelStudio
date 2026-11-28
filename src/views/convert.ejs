@@ -1,0 +1,83 @@
+<section class="tool-page" data-tool="convert">
+  <header class="tool-page__head">
+    <h1 class="tool-page__title">Convert</h1>
+    <p class="tool-page__desc">Switch between PNG, JPG, and WebP. PNG · JPG · WebP, up to 20MB each, up to 10 files.</p>
+  </header>
+
+  <div class="dropzone" data-step="upload">
+    <input type="file" class="dropzone__input" accept="image/png,image/jpeg,image/webp" multiple />
+    <div class="dropzone__content">
+      <div class="dropzone__icon">⇪</div>
+      <p class="dropzone__title">Drop images here, or click to choose</p>
+      <p class="dropzone__hint">PNG · JPG · WebP · up to 20MB each · up to 10 files</p>
+    </div>
+  </div>
+
+  <div class="editor" data-step="editor" hidden>
+    <div class="editor__preview">
+      <img class="editor__image" data-role="preview" alt="preview" />
+    </div>
+    <aside class="editor__panel">
+      <div class="panel-section" data-role="source-single">
+        <h2 class="panel-section__title">Source</h2>
+        <dl class="meta">
+          <dt>Size</dt><dd data-role="origin-size">—</dd>
+          <dt>Format</dt><dd data-role="origin-format">—</dd>
+          <dt>Bytes</dt><dd data-role="origin-bytes">—</dd>
+        </dl>
+      </div>
+
+      <div class="panel-section" data-role="source-multi" hidden>
+        <h2 class="panel-section__title">Files <span data-role="file-count">0</span></h2>
+        <ul class="file-list" data-role="file-list"></ul>
+      </div>
+
+      <div class="panel-section">
+        <h2 class="panel-section__title">Output</h2>
+        <label class="field">
+          <span class="field__label">Format</span>
+          <select class="field__input" data-role="format">
+            <option value="png">PNG</option>
+            <option value="jpg">JPG</option>
+            <option value="webp" selected>WebP</option>
+          </select>
+        </label>
+
+        <label class="field" data-role="quality-field">
+          <span class="field__label">Quality <span data-role="quality-value">80</span></span>
+          <input type="range" min="20" max="100" value="80" step="1" data-role="quality" class="range" />
+          <span class="field__hint">Higher quality means larger files. Lossy formats only.</span>
+        </label>
+
+        <label class="field" data-role="bg-field" hidden>
+          <span class="field__label">Background (JPG has no transparency)</span>
+          <input type="color" value="#ffffff" data-role="background" class="field__color" />
+          <span class="field__hint">Transparent areas are filled with this color.</span>
+        </label>
+      </div>
+
+      <div class="panel-section panel-section--result" data-role="result" hidden>
+        <h2 class="panel-section__title">Result</h2>
+        <dl class="meta" data-role="result-single">
+          <dt>Format</dt><dd data-role="result-format">—</dd>
+          <dt>Bytes</dt><dd data-role="result-bytes">—</dd>
+        </dl>
+        <dl class="meta" data-role="result-multi" hidden>
+          <dt>Files</dt><dd data-role="result-count">—</dd>
+          <dt>ZIP</dt><dd data-role="result-zip-bytes">—</dd>
+        </dl>
+      </div>
+
+      <div class="panel-actions">
+        <button type="button" class="btn btn--primary" data-role="apply">Convert</button>
+        <a class="btn btn--secondary" data-role="download" download hidden>Download</a>
+        <button type="button" class="btn btn--ghost" data-role="reset">Choose another file</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" data-role="toast" hidden></div>
+</section>
+
+<script src="/js/common.js"></script>
+<script src="/js/convert.js"></script>

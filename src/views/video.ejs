@@ -1,0 +1,28 @@
+<section class="tool-page" data-tool="video">
+  <header class="tool-page__head">
+    <h1 class="tool-page__title">Video to MP4</h1>
+    <p class="tool-page__desc">Convert videos (MOV, MKV, WebM, AVI, FLV, WMV, TS, MPG and more) to MP4. Up to 20 files, 500MB each. Files are converted one by one as soon as you add them. Each result is deleted from the server once downloaded, or after 30 minutes.</p>
+  </header>
+
+  <div class="dropzone" data-step="upload">
+    <input type="file" class="dropzone__input" accept=".mov,.mp4,.m4v,.3gp,.3g2,.webm,.mkv,.flv,.avi,.wmv,.asf,.ts,.mts,.m2ts,.mpg,.mpeg,.vob,.ogv,.rm,.rmvb,.dv" multiple />
+    <div class="dropzone__content">
+      <div class="dropzone__icon">⇪</div>
+      <p class="dropzone__title">Drop videos here, or click to choose</p>
+      <p class="dropzone__hint">MOV · MKV · WebM · AVI · FLV · WMV · TS · MPG · … · up to 500MB each · up to 20 files</p>
+    </div>
+  </div>
+
+  <div class="video-queue" data-role="queue" hidden>
+    <div class="video-queue__head">
+      <h2 class="panel-section__title">Files <span data-role="summary"></span></h2>
+      <button type="button" class="btn btn--ghost btn--sm" data-role="clear">Clear list</button>
+    </div>
+    <ul class="video-queue__list" data-role="list"></ul>
+  </div>
+
+  <div class="toast" data-role="toast" hidden></div>
+</section>
+
+<script src="/js/common.js"></script>
+<script src="/js/video.js"></script>

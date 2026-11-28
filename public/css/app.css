@@ -357,6 +357,16 @@ body {
   border-color: var(--accent);
 }
 
+.field__color {
+  height: 34px;
+  width: 56px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  cursor: pointer;
+}
+
 select.field__input {
   cursor: pointer;
   appearance: none;
@@ -817,4 +827,132 @@ select.field__input option {
   .app-main {
     padding: var(--space-6) var(--space-4);
   }
+}
+
+/* ===== Video ===== */
+.dropzone.is-compact {
+  min-height: 96px;
+}
+
+.dropzone.is-compact .dropzone__icon {
+  display: none;
+}
+
+.video-queue {
+  margin-top: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+
+.video-queue__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.video-queue__head .panel-section__title {
+  margin: 0;
+}
+
+.video-queue__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.video-job {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 260px) 96px;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.video-job:first-child {
+  border-top: 0;
+}
+
+.video-job__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.video-job__name {
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.video-job__meta {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.video-job__status {
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.video-job[data-status="uploading"] .video-job__status,
+.video-job[data-status="converting"] .video-job__status {
+  color: var(--accent);
+}
+
+.video-job[data-status="done"] .video-job__status {
+  color: var(--success);
+}
+
+.video-job[data-status="error"] .video-job__status {
+  color: var(--danger);
+  white-space: normal;
+}
+
+.video-job[data-status="downloaded"] .video-job__status,
+.video-job__done {
+  color: var(--text-muted);
+}
+
+.video-job__action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.video-job__progress {
+  grid-column: 1 / -1;
+}
+
+.progress {
+  height: 4px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress__bar {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+.progress__bar.is-indeterminate {
+  width: 30%;
+  animation: progress-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(340%); }
 }

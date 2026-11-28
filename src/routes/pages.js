@@ -18,4 +18,12 @@ router.get('/compress', (req, res) => {
   res.render('compress', { title: 'Compress PNG · PixelStudio', active: 'compress' });
 });
 
+router.get('/convert', (req, res) => {
+  res.render('convert', { title: 'Convert · PixelStudio', active: 'convert' });
+});
+
+router.get('/video', (req, res) => {
+  res.render('video', { title: 'Video to MP4 · PixelStudio', active: 'video' });
+});
+
 module.exports = router;
