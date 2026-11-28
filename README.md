@@ -33,8 +33,13 @@ Requires Node.js 18 or newer.
 
 ```bash
 npm install
-npm start                 # http://localhost:3000
+npm start                 # runs in the background → http://localhost:3000
+npm run logs              # follow logs/server.log (Ctrl+C to exit)
+npm run status            # is it running?
+npm stop                  # stop the background server
 ```
+
+To run in the foreground instead (e.g. in Docker): `npm run serve`.
 
 For development with auto-reload:
 
