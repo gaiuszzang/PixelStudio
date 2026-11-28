@@ -33,8 +33,9 @@ app.use((err, req, res, next) => {
     status = 400;
     if (err.code === 'LIMIT_FILE_SIZE') {
       const limit = err.field === VIDEO_FIELD ? VIDEO_MAX_BYTES : MAX_BYTES;
-      const mb = (limit / 1024 / 1024).toFixed(0);
-      message = `File is too large. Maximum ${mb}MB allowed.`;
+      const mb = limit / 1024 / 1024;
+      const label = mb >= 1024 ? `${mb / 1024}GB` : `${mb}MB`;
+      message = `File is too large. Maximum ${label} allowed.`;
     } else if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
       message = `Too many files. Maximum ${MAX_FILES} per request.`;
     }

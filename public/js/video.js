@@ -1,7 +1,7 @@
 (function () {
   const { formatBytes, showToast, setupDropzone } = window.PixelStudio;
 
-  const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+  const MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;
   const MAX_VIDEO_FILES = 20;
 
   const root = document.querySelector('[data-tool="video"]');

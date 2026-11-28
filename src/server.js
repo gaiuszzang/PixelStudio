@@ -5,6 +5,10 @@ const PORT = process.env.PORT || 3000;
 
 videoResults.purgeOrphans();
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`PixelStudio listening on http://localhost:${PORT}`);
 });
+
+// Node's default 5-minute requestTimeout would cut off multi-GB video uploads on ordinary
+// connections. Upload size is already capped by multer, so allow slow uploads to finish.
+server.requestTimeout = 60 * 60 * 1000;
