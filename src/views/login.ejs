@@ -1,0 +1,24 @@
+<section class="auth">
+  <form class="auth__card" method="post" action="/login">
+    <h1 class="auth__title">Sign in</h1>
+    <p class="auth__desc">Sign in to use PixelStudio.</p>
+
+    <% if (error) { %>
+      <p class="auth__error" role="alert"><%= error %></p>
+    <% } %>
+
+    <input type="hidden" name="next" value="<%= next %>" />
+
+    <label class="field">
+      <span class="field__label">Account</span>
+      <input class="field__input" name="account" value="<%= account %>" autocomplete="username" required <%= account ? '' : 'autofocus' %> />
+    </label>
+
+    <label class="field">
+      <span class="field__label">Password</span>
+      <input class="field__input" type="password" name="password" autocomplete="current-password" required <%= account ? 'autofocus' : '' %> />
+    </label>
+
+    <button type="submit" class="btn btn--primary">Sign in</button>
+  </form>
+</section>

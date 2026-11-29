@@ -39,6 +39,8 @@ function tail(file, lines) {
 }
 
 async function start() {
+  // Validate before spawning so config mistakes show up here, not buried in the log.
+  const config = require('../src/config');
   const running = readPid();
   if (running) {
     console.log(`PixelStudio is already running (pid ${running}).`);
@@ -70,7 +72,7 @@ async function start() {
     process.exit(1);
   }
 
-  const port = process.env.PORT || 3000;
+  const port = process.env.PORT || config.port;
   console.log(`PixelStudio started (pid ${child.pid}) → http://localhost:${port}`);
   console.log('Logs: npm run logs · Stop: npm stop');
 }

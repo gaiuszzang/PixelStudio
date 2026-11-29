@@ -31,6 +31,28 @@ leaving your browser — no install, no sign-up, no server-side storage.
 
 Requires Node.js 18 or newer.
 
+Copy the example config and set your accounts before the first start:
+
+```bash
+cp configuration.example.json configuration.json
+```
+
+```json
+{
+  "port": 3000,
+  "sessionTtl": "12h",
+  "users": [
+    { "account": "admin", "password": "change-me" }
+  ]
+}
+```
+
+- `port`: listening port (`PORT` env var overrides it)
+- `sessionTtl`: how long a sign-in lasts — `"30m"`, `"12h"`, `"7d"`, or seconds
+- `users`: one or more accounts; every page and API requires sign-in
+
+`configuration.json` is git-ignored. Restart the server after editing it.
+
 ```bash
 npm install
 npm start                 # runs in the background → http://localhost:3000
@@ -47,7 +69,7 @@ For development with auto-reload:
 npm run dev               # nodemon
 ```
 
-You can override the port via `PORT=8080 npm start`.
+You can override the configured port via `PORT=8080 npm start`.
 
 ## How files are handled
 

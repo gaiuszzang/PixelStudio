@@ -1,7 +1,8 @@
+const config = require('./config');
 const app = require('./app');
 const videoResults = require('./services/videoResultStore');
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || config.port;
 
 videoResults.purgeOrphans();
 

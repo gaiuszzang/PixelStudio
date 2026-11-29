@@ -6,6 +6,7 @@ const multer = require('multer');
 const pagesRouter = require('./routes/pages');
 const apiRouter = require('./routes/api');
 const { MAX_BYTES, MAX_FILES, VIDEO_MAX_BYTES, VIDEO_FIELD } = require('./middlewares/upload');
+const auth = require('./middlewares/auth');
 
 const app = express();
 
@@ -15,6 +16,20 @@ app.use(expressLayouts);
 app.set('layout', 'layout');
 
 app.use(express.static(path.join(__dirname, '..', 'public')));
+app.use((req, res, next) => {
+  res.locals.user = null;
+  next();
+});
+
+app.get('/login', (req, res) => {
+  const next = auth.safeNext(req.query.next);
+  if (auth.getSession(req)) return res.redirect(303, next);
+  res.render('login', { title: 'Sign in · PixelStudio', active: null, error: null, account: '', next });
+});
+app.post('/login', express.urlencoded({ extended: false, limit: '10kb' }), auth.login);
+app.post('/logout', auth.logout);
+
+app.use(auth.requireAuth);
 
 app.use('/', pagesRouter);
 app.use('/api', apiRouter);

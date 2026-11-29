@@ -55,6 +55,7 @@ public/
 ## 실행 / 빌드
 
 - 설치: `npm install`
+- 설정: `configuration.example.json` → `configuration.json` 복사 후 수정 (git 제외). `port`, `sessionTtl`(`"12h"` 등), `users`(account/password 여러 개). 모든 페이지·API는 로그인 필요, 세션은 메모리 저장이라 재시작 시 재로그인
 - 실행: `npm start` — 백그라운드 실행 (기본 포트 3000) — `http://localhost:3000`
 - 로그: `npm run logs` (`logs/server.log` 추적) · 상태: `npm run status` · 중단: `npm stop`
 - 포그라운드 실행: `npm run serve` · 개발: `npm run dev` (nodemon)

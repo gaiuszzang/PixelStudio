@@ -1,0 +1,8 @@
+{
+  "port": 3000,
+  "sessionTtl": "12h",
+  "users": [
+    { "account": "admin", "password": "change-me" },
+    { "account": "guest", "password": "change-me-too" }
+  ]
+}
