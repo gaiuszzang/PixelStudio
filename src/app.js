@@ -15,9 +15,14 @@ app.set('view engine', 'ejs');
 app.use(expressLayouts);
 app.set('layout', 'layout');
 
+// Cloudflare tells browsers to cache static files for hours, so without a changing URL a
+// restart with new JS/CSS keeps serving the old copies to returning users.
+const ASSET_VERSION = Date.now().toString(36);
+
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use((req, res, next) => {
   res.locals.user = null;
+  res.locals.v = ASSET_VERSION;
   next();
 });
 
