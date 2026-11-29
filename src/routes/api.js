@@ -186,7 +186,7 @@ router.post('/video/mp4', uploadVideo.single(VIDEO_FIELD), async (req, res, next
   try {
     const { mode } = await convertToMp4(inputPath, outputPath, { signal: abort.signal });
     const { size } = await fs.promises.stat(outputPath);
-    resultId = videoResults.save(outputPath, zipName(req.file.originalname, 'converted', 'mp4'));
+    resultId = videoResults.save(outputPath, mp4Filename(req.file.originalname));
     res.json({ id: resultId, size, originalSize: req.file.size, mode });
   } catch (e) {
     if (e.name === 'AbortError') return;
@@ -213,6 +213,15 @@ router.delete('/video/:id', (req, res) => {
   videoResults.remove(req.params.id);
   res.status(204).end();
 });
+
+// The extension change already distinguishes the result, except for MP4 sources where the
+// same name would collide with the original in the user's download folder.
+function mp4Filename(originalName) {
+  const safe = path.basename(originalName || 'video').replace(/[\\/]/g, '_');
+  const ext = path.extname(safe);
+  const base = ext ? safe.slice(0, -ext.length) : safe;
+  return ext.toLowerCase() === '.mp4' ? `${base}_converted.mp4` : `${base}.mp4`;
+}
 
 function outputExt(format) {
   const f = String(format || '').toLowerCase();
