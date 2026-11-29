@@ -1,14 +1,11 @@
 const os = require('os');
-const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
 const multer = require('multer');
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_FILES = 10;
 
 const VIDEO_MAX_BYTES = 2 * 1024 * 1024 * 1024;
-const VIDEO_FIELD = 'video';
 const VIDEO_TMP_DIR = path.join(os.tmpdir(), 'pixelstudio-video');
 
 const ALLOWED_MIME = new Set([
@@ -47,38 +44,11 @@ function createUploader({ allowed = ALLOWED_MIME, maxFiles = MAX_FILES } = {}) {
   });
 }
 
-// Videos go to disk: they are too large to buffer per request, and ffmpeg needs a
-// seekable input because MOV/MP4 often store the moov atom at the end of the file.
-function createVideoUploader() {
-  fs.mkdirSync(VIDEO_TMP_DIR, { recursive: true });
-  return multer({
-    storage: multer.diskStorage({
-      destination: VIDEO_TMP_DIR,
-      filename: (req, file, cb) => cb(null, `${crypto.randomUUID()}.in`),
-    }),
-    limits: { fileSize: VIDEO_MAX_BYTES, files: 1 },
-    // Browsers send raw UTF-8 filenames; the default latin1 garbles non-ASCII (e.g. Korean)
-    // names, which matter here because the server builds the download filename.
-    defParamCharset: 'utf8',
-    fileFilter: (req, file, cb) => {
-      const ext = path.extname(file.originalname || '').slice(1).toLowerCase();
-      if (!VIDEO_EXTS.has(ext)) {
-        const err = new Error(`Unsupported file type: .${ext || '?'}`);
-        err.status = 400;
-        return cb(err);
-      }
-      cb(null, true);
-    },
-  });
-}
-
 module.exports = {
   createUploader,
-  createVideoUploader,
   MAX_BYTES,
   MAX_FILES,
   VIDEO_MAX_BYTES,
-  VIDEO_FIELD,
   VIDEO_TMP_DIR,
   VIDEO_EXTS,
 };

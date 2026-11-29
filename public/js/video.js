@@ -3,6 +3,9 @@
 
   const MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;
   const MAX_VIDEO_FILES = 100;
+  const POLL_MS = 2000;
+  // Network blips (e.g. through the Cloudflare tunnel) shouldn't fail a long upload or conversion.
+  const MAX_RETRIES = 3;
 
   const root = document.querySelector('[data-tool="video"]');
   if (!root) return;
@@ -13,7 +16,7 @@
   const summaryEl = root.querySelector('[data-role="summary"]');
   const clearBtn = root.querySelector('[data-role="clear"]');
 
-  // Each job: { file, status: waiting|uploading|converting|done|downloaded|error, progress, id, size, mode, error, xhr, el }
+  // Each job: { file, status: waiting|uploading|converting|done|downloaded|error, progress, id, chunkSize, size, mode, error, xhr, cancelled, el }
   let jobs = [];
   let running = false;
 
@@ -113,63 +116,133 @@
     running = false;
   }
 
-  function convert(job) {
-    return new Promise((resolve) => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const jobUrl = (job) => `/api/video/jobs/${encodeURIComponent(job.id)}`;
+
+  function requestError(message, status) {
+    const err = new Error(message);
+    err.retryable = !status || status >= 500;
+    return err;
+  }
+
+  async function api(method, url, body) {
+    let res;
+    try {
+      res = await fetch(url, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch {
+      throw requestError('Network error');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw requestError(data.error || `Request failed (${res.status})`, res.status);
+    return data;
+  }
+
+  async function withRetry(job, fn, onRetry) {
+    for (let failures = 0; ; ) {
+      try {
+        return await fn();
+      } catch (e) {
+        if (job.cancelled || !e.retryable || ++failures > MAX_RETRIES) throw e;
+        await sleep(1000 * failures);
+        if (onRetry) await onRetry();
+      }
+    }
+  }
+
+  // XHR rather than fetch: fetch can't report upload progress.
+  function sendChunk(job, offset) {
+    const blob = job.file.slice(offset, Math.min(offset + job.chunkSize, job.file.size));
+    return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       job.xhr = xhr;
-      job.status = 'uploading';
-      render(job);
-
-      xhr.open('POST', '/api/video/mp4');
+      xhr.open('PUT', `${jobUrl(job)}/chunk?offset=${offset}`);
       xhr.responseType = 'json';
       xhr.upload.onprogress = (e) => {
-        if (!e.lengthComputable) return;
-        job.progress = e.loaded / e.total;
-        render(job);
-      };
-      xhr.upload.onload = () => {
-        job.status = 'converting';
+        job.progress = (offset + e.loaded) / job.file.size;
         render(job);
       };
       xhr.onload = () => {
         job.xhr = null;
-        const body = xhr.response || {};
-        if (xhr.status >= 200 && xhr.status < 300) {
-          job.id = body.id;
-          job.size = body.size;
-          job.mode = body.mode;
-          job.status = 'done';
-        } else {
-          job.status = 'error';
-          job.error = body.error || `Request failed (${xhr.status})`;
-        }
-        render(job);
-        resolve();
+        if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.response);
+        else reject(requestError(xhr.response?.error || `Request failed (${xhr.status})`, xhr.status));
       };
       xhr.onerror = () => {
         job.xhr = null;
-        job.status = 'error';
-        job.error = 'Network error';
-        render(job);
-        resolve();
+        reject(requestError('Network error'));
       };
       xhr.onabort = () => {
         job.xhr = null;
-        resolve();
+        reject(new Error('Cancelled'));
       };
-
-      const fd = new FormData();
-      fd.append('video', job.file);
-      xhr.send(fd);
+      xhr.send(blob);
     });
+  }
+
+  async function upload(job) {
+    let offset = 0;
+    while (offset < job.file.size && !job.cancelled) {
+      // A chunk whose response was lost may still have landed, so resync the offset before retrying.
+      const r = await withRetry(job, () => (offset < job.file.size ? sendChunk(job, offset) : { received: offset }), async () => {
+        offset = (await api('GET', jobUrl(job))).received;
+      });
+      offset = r.received;
+    }
+  }
+
+  async function waitForResult(job) {
+    while (!job.cancelled) {
+      await sleep(POLL_MS);
+      if (job.cancelled) break;
+      const s = await withRetry(job, () => api('GET', jobUrl(job)));
+      if (s.status === 'done') return s;
+      if (s.status === 'error') throw new Error(s.error);
+    }
+    return null;
+  }
+
+  function discard(job) {
+    if (job.id) fetch(`/api/video/${encodeURIComponent(job.id)}`, { method: 'DELETE' });
+  }
+
+  async function convert(job) {
+    job.status = 'uploading';
+    render(job);
+    try {
+      const { id, chunkSize } = await api('POST', '/api/video/jobs', { name: job.file.name, size: job.file.size });
+      job.id = id;
+      job.chunkSize = chunkSize;
+      if (job.cancelled) return discard(job);
+
+      await upload(job);
+      if (job.cancelled) return;
+      job.status = 'converting';
+      render(job);
+
+      const result = await waitForResult(job);
+      if (!result) return;
+      job.size = result.resultSize;
+      job.mode = result.mode;
+      job.status = 'done';
+    } catch (e) {
+      if (job.cancelled) return;
+      job.status = 'error';
+      job.error = e.message;
+      discard(job);
+    }
+    render(job);
   }
 
   function clearAll() {
     const old = jobs;
     jobs = [];
     old.forEach((j) => {
+      j.cancelled = true;
       if (j.xhr) j.xhr.abort();
-      if (j.status === 'done') fetch(`/api/video/${encodeURIComponent(j.id)}`, { method: 'DELETE' });
+      if (j.status !== 'downloaded') discard(j);
     });
     listEl.innerHTML = '';
     renderSummary();

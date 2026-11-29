@@ -1,22 +1,22 @@
 const path = require('path');
 const fs = require('fs');
+const { pipeline } = require('stream/promises');
 const express = require('express');
 const sharp = require('sharp');
 const archiver = require('archiver');
 
-const { createUploader, createVideoUploader, MAX_FILES, VIDEO_FIELD } = require('../middlewares/upload');
+const { createUploader, MAX_FILES, VIDEO_MAX_BYTES, VIDEO_EXTS } = require('../middlewares/upload');
 const { resizeImage } = require('../services/resizeService');
 const { compressPng } = require('../services/compressService');
 const { cropImage } = require('../services/cropService');
 const { convertImage } = require('../services/convertService');
 const { convertToMp4 } = require('../services/videoService');
-const videoResults = require('../services/videoResultStore');
+const videoJobs = require('../services/videoJobStore');
 
 const router = express.Router();
 
 const upload = createUploader();
 const uploadPng = createUploader({ allowed: new Set(['image/png']) });
-const uploadVideo = createVideoUploader();
 
 router.get('/health', (req, res) => {
   res.json({ ok: true });
@@ -161,56 +161,112 @@ router.post('/convert', upload.array('image', MAX_FILES), async (req, res, next)
   }
 });
 
-router.post('/video/mp4', uploadVideo.single(VIDEO_FIELD), async (req, res, next) => {
-  if (!req.file) {
-    const err = new Error('Video file is required.');
-    err.status = 400;
-    return next(err);
-  }
+// Videos are uploaded in chunks and converted in the background because the site sits behind
+// Cloudflare, which rejects request bodies over 100MB and gives up on responses after 100s.
+const VIDEO_CHUNK_BYTES = 50 * 1024 * 1024;
 
-  const inputPath = req.file.path;
-  const outputPath = `${inputPath}.mp4`;
-  let resultId = null;
+function httpError(status, message) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
 
-  // Stop ffmpeg if the client goes away mid-conversion instead of burning CPU for nothing.
-  // If the response never reached the client, nobody can download the result, so drop it too.
-  const abort = new AbortController();
-  res.on('close', () => {
-    fs.rm(inputPath, { force: true }, () => {});
-    if (res.writableFinished) return;
-    abort.abort();
-    fs.rm(outputPath, { force: true }, () => {});
-    if (resultId) videoResults.remove(resultId);
-  });
+function findVideoJob(req) {
+  const job = videoJobs.get(req.params.id);
+  if (!job) throw httpError(404, 'This file has expired or was already downloaded.');
+  return job;
+}
 
+router.post('/video/jobs', express.json({ limit: '10kb' }), (req, res, next) => {
   try {
-    const { mode } = await convertToMp4(inputPath, outputPath, { signal: abort.signal });
-    const { size } = await fs.promises.stat(outputPath);
-    resultId = videoResults.save(outputPath, mp4Filename(req.file.originalname));
-    res.json({ id: resultId, size, originalSize: req.file.size, mode });
+    const name = String(req.body?.name || '');
+    const size = Number(req.body?.size);
+    const ext = path.extname(name).slice(1).toLowerCase();
+    if (!VIDEO_EXTS.has(ext)) throw httpError(400, `Unsupported file type: .${ext || '?'}`);
+    if (!Number.isSafeInteger(size) || size <= 0) throw httpError(400, 'Invalid file size.');
+    if (size > VIDEO_MAX_BYTES) throw httpError(400, `File is too large. Maximum ${VIDEO_MAX_BYTES / 1024 ** 3}GB allowed.`);
+
+    const job = videoJobs.create({ filename: mp4Filename(name), size });
+    res.json({ id: job.id, chunkSize: VIDEO_CHUNK_BYTES });
   } catch (e) {
-    if (e.name === 'AbortError') return;
-    fs.rm(outputPath, { force: true }, () => {});
+    next(e);
+  }
+});
+
+router.put('/video/jobs/:id/chunk', async (req, res, next) => {
+  try {
+    const job = findVideoJob(req);
+    if (job.status !== 'uploading' || job.writing) throw httpError(409, 'Upload is not accepting data.');
+    const offset = Number(req.query.offset);
+    const length = Number(req.headers['content-length']);
+    if (
+      offset !== job.received ||
+      !Number.isSafeInteger(length) || length <= 0 || length > VIDEO_CHUNK_BYTES ||
+      offset + length > job.size
+    ) {
+      throw httpError(400, 'Invalid chunk.');
+    }
+
+    job.writing = true;
+    videoJobs.touch(job);
+    const out = fs.createWriteStream(job.inputPath, { flags: 'r+', start: offset });
+    try {
+      await pipeline(req, out);
+    } finally {
+      job.writing = false;
+    }
+    if (out.bytesWritten !== length) throw httpError(400, 'Incomplete chunk.');
+
+    job.received = offset + length;
+    if (job.received === job.size) startVideoConversion(job);
+    res.json({ received: job.received, status: job.status });
+  } catch (e) {
+    next(e);
+  }
+});
+
+function startVideoConversion(job) {
+  job.status = 'converting';
+  convertToMp4(job.inputPath, job.outputPath, { signal: job.abort.signal })
+    .then(async ({ mode }) => {
+      const { size } = await fs.promises.stat(job.outputPath);
+      Object.assign(job, { status: 'done', mode, resultSize: size });
+    })
+    .catch((e) => {
+      if (e.name === 'AbortError') return;
+      if (!e.status || e.status >= 500) console.error(e);
+      Object.assign(job, { status: 'error', error: e.status ? e.message : 'Video conversion failed.' });
+      fs.rm(job.outputPath, { force: true }, () => {});
+    })
+    .finally(() => {
+      fs.rm(job.inputPath, { force: true }, () => {});
+      if (videoJobs.get(job.id) === job) videoJobs.touch(job);
+    });
+}
+
+router.get('/video/jobs/:id', (req, res, next) => {
+  try {
+    const job = findVideoJob(req);
+    videoJobs.touch(job);
+    const { status, received, size, resultSize, mode, error } = job;
+    res.json({ status, received, size, resultSize, mode, error });
+  } catch (e) {
     next(e);
   }
 });
 
 router.get('/video/download/:id', (req, res, next) => {
-  const entry = videoResults.get(req.params.id);
-  if (!entry) {
-    const err = new Error('This file has expired or was already downloaded.');
-    err.status = 404;
-    return next(err);
-  }
-  res.download(entry.path, entry.filename, (err) => {
+  const job = videoJobs.get(req.params.id);
+  if (!job || job.status !== 'done') return next(httpError(404, 'This file has expired or was already downloaded.'));
+  res.download(job.outputPath, job.filename, (err) => {
     // Only delete once the whole file was sent; an interrupted download can be retried.
-    if (!err) return videoResults.remove(req.params.id);
+    if (!err) return videoJobs.remove(req.params.id);
     if (!res.headersSent) next(err);
   });
 });
 
 router.delete('/video/:id', (req, res) => {
-  videoResults.remove(req.params.id);
+  videoJobs.remove(req.params.id);
   res.status(204).end();
 });
 

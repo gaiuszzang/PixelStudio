@@ -1,15 +1,14 @@
 const config = require('./config');
 const app = require('./app');
-const videoResults = require('./services/videoResultStore');
+const videoJobs = require('./services/videoJobStore');
 
 const PORT = process.env.PORT || config.port;
 
-videoResults.purgeOrphans();
+videoJobs.purgeOrphans();
 
 const server = app.listen(PORT, () => {
   console.log(`PixelStudio listening on http://localhost:${PORT}`);
 });
 
-// Node's default 5-minute requestTimeout would cut off multi-GB video uploads on ordinary
-// connections. Upload size is already capped by multer, so allow slow uploads to finish.
+// Node's default 5-minute requestTimeout can cut off a 50MB video chunk on a slow connection.
 server.requestTimeout = 60 * 60 * 1000;
