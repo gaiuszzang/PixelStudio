@@ -15,8 +15,13 @@
   const listEl = root.querySelector('[data-role="list"]');
   const summaryEl = root.querySelector('[data-role="summary"]');
   const clearBtn = root.querySelector('[data-role="clear"]');
+  const qualityEl = root.querySelector('[data-role="quality"]');
+  const scaleEl = root.querySelector('[data-role="scale"]');
+  const audioEl = root.querySelector('[data-role="audio"]');
 
-  // Each job: { file, status: waiting|uploading|converting|done|downloaded|error, progress, id, chunkSize, size, mode, error, xhr, cancelled, el }
+  const QUALITY_LABELS = { original: 'Original quality', high: 'High', balanced: 'Balanced', small: 'Small file' };
+
+  // Each job: { file, options, status: waiting|uploading|converting|done|downloaded|error, progress, id, chunkSize, size, mode, error, xhr, cancelled, el }
   let jobs = [];
   let running = false;
 
@@ -34,8 +39,14 @@
     `;
     li.querySelector('.video-job__name').textContent = job.file.name;
     li.querySelector('.video-job__name').title = job.file.name;
-    li.querySelector('.video-job__meta').textContent =
-      `${job.file.name.split('.').pop().toUpperCase()} · ${formatBytes(job.file.size)}`;
+    const { quality, scale, audio } = job.options;
+    li.querySelector('.video-job__meta').textContent = [
+      job.file.name.split('.').pop().toUpperCase(),
+      formatBytes(job.file.size),
+      QUALITY_LABELS[quality],
+      scale === 100 ? null : `${scale}%`,
+      audio ? null : 'No audio',
+    ].filter(Boolean).join(' · ');
     return li;
   }
 
@@ -94,8 +105,10 @@
     if (room <= 0) return showToast(root, `Up to ${MAX_VIDEO_FILES} files. Clear the list to add more.`, { error: true });
     if (files.length > room) showToast(root, `Only the first ${room} file(s) were added (max ${MAX_VIDEO_FILES}).`, { error: true });
 
+    // Captured per file at add time: changing the controls later must not affect queued files.
+    const options = { quality: qualityEl.value, scale: Number(scaleEl.value), audio: audioEl.checked };
     for (const file of files.slice(0, room)) {
-      const job = { file, status: 'waiting', progress: 0 };
+      const job = { file, options, status: 'waiting', progress: 0 };
       job.el = createRow(job);
       listEl.appendChild(job.el);
       jobs.push(job);
@@ -212,7 +225,7 @@
     job.status = 'uploading';
     render(job);
     try {
-      const { id, chunkSize } = await api('POST', '/api/video/jobs', { name: job.file.name, size: job.file.size });
+      const { id, chunkSize } = await api('POST', '/api/video/jobs', { name: job.file.name, size: job.file.size, options: job.options });
       job.id = id;
       job.chunkSize = chunkSize;
       if (job.cancelled) return discard(job);

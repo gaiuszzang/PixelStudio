@@ -10,7 +10,7 @@ const { resizeImage } = require('../services/resizeService');
 const { compressPng } = require('../services/compressService');
 const { cropImage } = require('../services/cropService');
 const { convertImage } = require('../services/convertService');
-const { convertToMp4 } = require('../services/videoService');
+const { convertToMp4, parseOptions } = require('../services/videoService');
 const videoJobs = require('../services/videoJobStore');
 
 const router = express.Router();
@@ -186,7 +186,9 @@ router.post('/video/jobs', express.json({ limit: '10kb' }), (req, res, next) => 
     if (!Number.isSafeInteger(size) || size <= 0) throw httpError(400, 'Invalid file size.');
     if (size > VIDEO_MAX_BYTES) throw httpError(400, `File is too large. Maximum ${VIDEO_MAX_BYTES / 1024 ** 3}GB allowed.`);
 
-    const job = videoJobs.create({ filename: mp4Filename(name), size });
+    const options = parseOptions(req.body?.options);
+
+    const job = videoJobs.create({ filename: mp4Filename(name), size, options });
     res.json({ id: job.id, chunkSize: VIDEO_CHUNK_BYTES });
   } catch (e) {
     next(e);
@@ -227,7 +229,7 @@ router.put('/video/jobs/:id/chunk', async (req, res, next) => {
 
 function startVideoConversion(job) {
   job.status = 'converting';
-  convertToMp4(job.inputPath, job.outputPath, { signal: job.abort.signal })
+  convertToMp4(job.inputPath, job.outputPath, { signal: job.abort.signal, options: job.options })
     .then(async ({ mode }) => {
       const { size } = await fs.promises.stat(job.outputPath);
       Object.assign(job, { status: 'done', mode, resultSize: size });

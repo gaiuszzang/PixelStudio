@@ -12,7 +12,7 @@ const RESULT_TTL_MS = 30 * 60 * 1000;
 
 const jobs = new Map();
 
-function create({ filename, size }) {
+function create({ filename, size, options }) {
   const id = crypto.randomUUID();
   const job = {
     id,
@@ -21,6 +21,7 @@ function create({ filename, size }) {
     outputPath: path.join(VIDEO_TMP_DIR, `${id}.mp4`),
     filename,
     size,
+    options,
     received: 0,
     writing: false,
     abort: new AbortController(),

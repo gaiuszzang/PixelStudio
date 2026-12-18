@@ -834,6 +834,47 @@ select.field__input option {
   min-height: 96px;
 }
 
+.dropzone:has(.dropzone__options) {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.dropzone:has(.dropzone__options) .dropzone__content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--space-5) var(--space-4);
+}
+
+/* Sits above the full-size file input so clicks here don't open the file picker. */
+.dropzone__options {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px dashed var(--border-strong);
+  cursor: default;
+}
+
+.dropzone__options .field {
+  width: 150px;
+}
+
+.dropzone__options .checkbox {
+  height: 34px;
+}
+
+.dropzone__options-hint {
+  margin-left: auto;
+  align-self: center;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
 .dropzone.is-compact .dropzone__icon {
   display: none;
 }
@@ -931,6 +972,20 @@ select.field__input option {
 
 .video-job__progress {
   grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .video-job {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .video-job__status {
+    grid-column: 1;
+    text-align: left;
+  }
+  .video-job__action {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
 }
 
 .progress {

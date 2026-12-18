@@ -67,30 +67,46 @@ async function probe(inputPath, { signal } = {}) {
   };
 }
 
-async function convertToMp4(inputPath, outputPath, { signal } = {}) {
-  const src = await probe(inputPath, { signal });
+// Re-encoding is skipped only for 'original' at full size; 'original' still needs a CRF when the
+// source codec can't be copied or the frame is resized, so it uses a near-transparent one.
+const QUALITY = {
+  original: { crf: 18, audioBitrate: '192k', copyAudio: true },
+  high: { crf: 23, audioBitrate: '128k', copyAudio: true },
+  balanced: { crf: 28, audioBitrate: '128k', copyAudio: false },
+  small: { crf: 32, audioBitrate: '96k', copyAudio: false },
+};
+const SCALES = new Set([100, 75, 50, 25]);
+const DEFAULT_OPTIONS = { quality: 'high', scale: 100, audio: true };
 
-  const copyVideo = MP4_VIDEO_COPY.has(src.videoCodec);
-  const copyAudio = !src.audioCodec || MP4_AUDIO_COPY.has(src.audioCodec);
+function scaleFilter(scale) {
+  const f = scale / 100;
+  // yuv420p requires even dimensions; max(2,…) keeps tiny sources from collapsing to 0.
+  return `scale=w='max(2,trunc(iw*${f}/2)*2)':h='max(2,trunc(ih*${f}/2)*2)'`;
+}
+
+async function convertToMp4(inputPath, outputPath, { signal, options = DEFAULT_OPTIONS } = {}) {
+  const src = await probe(inputPath, { signal });
+  const q = QUALITY[options.quality];
+  const keepAudio = options.audio && !!src.audioCodec;
+
+  const copyVideo = options.quality === 'original' && options.scale === 100 && MP4_VIDEO_COPY.has(src.videoCodec);
+  const copyAudio = q.copyAudio && MP4_AUDIO_COPY.has(src.audioCodec);
 
   // Only the first video/audio stream: MOV often carries timecode/data tracks MP4 rejects.
-  const args = ['-hide_banner', '-y', '-format_whitelist', INPUT_FORMATS, '-i', inputPath, '-map', '0:v:0', '-map', '0:a:0?'];
+  const args = ['-hide_banner', '-y', '-format_whitelist', INPUT_FORMATS, '-i', inputPath, '-map', '0:v:0'];
+  if (keepAudio) args.push('-map', '0:a:0');
 
   if (copyVideo) {
     args.push('-c:v', 'copy');
     // Apple players refuse HEVC in MP4 unless tagged hvc1 (ffmpeg defaults to hev1).
     if (src.videoCodec === 'hevc') args.push('-tag:v', 'hvc1');
   } else {
-    args.push(
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
-      // yuv420p requires even dimensions.
-      '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
-    );
+    args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(q.crf), '-pix_fmt', 'yuv420p', '-vf', scaleFilter(options.scale));
   }
 
-  if (src.audioCodec) {
+  if (keepAudio) {
     if (copyAudio) args.push('-c:a', 'copy');
-    else args.push('-c:a', 'aac', '-b:a', '128k');
+    else args.push('-c:a', 'aac', '-b:a', q.audioBitrate);
   }
 
   args.push('-movflags', '+faststart', outputPath);
@@ -106,9 +122,21 @@ async function convertToMp4(inputPath, outputPath, { signal } = {}) {
   }
 
   return {
-    mode: copyVideo && copyAudio ? 'remux' : 'transcode',
+    mode: copyVideo && (!keepAudio || copyAudio) ? 'remux' : 'transcode',
     source: src,
   };
 }
 
-module.exports = { convertToMp4 };
+function parseOptions(raw = {}) {
+  const quality = raw.quality ?? DEFAULT_OPTIONS.quality;
+  const scale = Number(raw.scale ?? DEFAULT_OPTIONS.scale);
+  const audio = raw.audio ?? DEFAULT_OPTIONS.audio;
+  if (!Object.hasOwn(QUALITY, quality) || !SCALES.has(scale) || typeof audio !== 'boolean') {
+    const err = new Error('Invalid conversion options.');
+    err.status = 400;
+    throw err;
+  }
+  return { quality, scale, audio };
+}
+
+module.exports = { convertToMp4, parseOptions };
