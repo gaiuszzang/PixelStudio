@@ -55,19 +55,10 @@ cp configuration.example.json configuration.json
 
 ```bash
 npm install
-npm start                 # runs in the background → http://localhost:3000
-npm run logs              # follow logs/server.log (Ctrl+C to exit)
-npm run status            # is it running?
-npm stop                  # stop the background server
+npm start                 # runs in the foreground → http://localhost:3000
 ```
 
-To run in the foreground instead (e.g. in Docker): `npm run serve`.
-
-For development with auto-reload:
-
-```bash
-npm run dev               # nodemon
-```
+Logs appear in the terminal. Press `Ctrl+C` to stop the server.
 
 You can override the configured port via `PORT=8080 npm start`.
 
