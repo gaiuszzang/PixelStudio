@@ -1,5 +1,6 @@
 {
   "port": 3000,
+  "localOnly": false,
   "sessionTtl": "12h",
   "users": [
     { "account": "admin", "password": "change-me" },

@@ -40,6 +40,7 @@ cp configuration.example.json configuration.json
 ```json
 {
   "port": 3000,
+  "localOnly": false,
   "sessionTtl": "12h",
   "users": [
     { "account": "admin", "password": "change-me" }
@@ -48,6 +49,7 @@ cp configuration.example.json configuration.json
 ```
 
 - `port`: listening port (`PORT` env var overrides it)
+- `localOnly`: `true` binds to `127.0.0.1` so only this machine can connect; `false` (default when omitted) accepts connections from other hosts
 - `sessionTtl`: how long a sign-in lasts — `"30m"`, `"12h"`, `"7d"`, or seconds
 - `users`: one or more accounts; every page and API requires sign-in
 

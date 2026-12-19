@@ -34,6 +34,9 @@ function load() {
   const port = raw.port == null ? 3000 : Number(raw.port);
   if (!Number.isInteger(port) || port < 1 || port > 65535) fail('"port" must be an integer between 1 and 65535.');
 
+  if (raw.localOnly != null && typeof raw.localOnly !== 'boolean') fail('"localOnly" must be true or false.');
+  const localOnly = raw.localOnly === true;
+
   const sessionTtlMs = parseDuration(raw.sessionTtl ?? '12h');
   if (!sessionTtlMs) fail('"sessionTtl" must look like "30m", "12h", "7d" or a number of seconds.');
 
@@ -47,7 +50,7 @@ function load() {
     users.set(u.account, u.password);
   }
 
-  return { port, sessionTtlMs, users };
+  return { port, localOnly, sessionTtlMs, users };
 }
 
 module.exports = load();
