@@ -5,7 +5,7 @@ const multer = require('multer');
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_FILES = 10;
 
-const VIDEO_MAX_BYTES = 2 * 1024 * 1024 * 1024;
+const VIDEO_MAX_BYTES = 4 * 1024 * 1024 * 1024;
 const VIDEO_TMP_DIR = path.join(os.tmpdir(), 'pixelstudio-video');
 
 const ALLOWED_MIME = new Set([

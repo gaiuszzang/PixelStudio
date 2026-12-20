@@ -1,7 +1,7 @@
 (function () {
   const { formatBytes, showToast, setupDropzone } = window.PixelStudio;
 
-  const MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;
+  const MAX_VIDEO_BYTES = 4 * 1024 * 1024 * 1024;
   const MAX_VIDEO_FILES = 100;
   const POLL_MS = 2000;
   // Network blips (e.g. through the Cloudflare tunnel) shouldn't fail a long upload or conversion.
